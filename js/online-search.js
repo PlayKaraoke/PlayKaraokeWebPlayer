@@ -1,7 +1,7 @@
 /**
  * Online Search — cliente da busca Online (vídeos de karaokê no YouTube),
  * feita através do Cloudflare Worker em worker/ (que guarda a chave da
- * YouTube Data API e faz cache de 24h das buscas).
+ * YouTube Data API e faz cache de 7 dias das buscas).
  *
  * search(query) -> Promise<[{ videoId, title, channel, thumbnail }]>
  * Em caso de falha, rejeita com um Error cujo `.code` é um de:

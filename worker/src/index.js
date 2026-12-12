@@ -9,7 +9,7 @@
  * (YOUTUBE_API_KEY, YOUTUBE_API_KEY_2, YOUTUBE_API_KEY_3...). Além disso,
  * cada busca no YouTube custa 100 unidades da cota diária (10.000 = ~100
  * buscas/dia por chave), então o resultado de cada termo fica em cache por
- * 24h no KV (SEARCH_CACHE) e é compartilhado entre todos os usuários — num
+ * 7 dias no KV (SEARCH_CACHE) e é compartilhado entre todos os usuários — num
  * show, as mesmas músicas se repetem muito.
  *
  * Rodízio de chaves (v2.4):
@@ -31,7 +31,9 @@ const ALLOWED_ORIGINS = [
   'http://localhost:8000',
   'http://127.0.0.1:8000',
 ];
-const CACHE_TTL_SEC = 24 * 60 * 60;
+// 7 dias (antes 24h): resultado de karaokê quase não muda de um dia pro
+// outro, e cada busca que cai no cache poupa 100 unidades da cota.
+const CACHE_TTL_SEC = 7 * 24 * 60 * 60;
 const MAX_RESULTS = 20;
 const MAX_QUERY_LENGTH = 100;
 const YOUTUBE_SEARCH_URL = 'https://www.googleapis.com/youtube/v3/search';
@@ -114,9 +116,18 @@ export default {
   },
 };
 
-/** Normaliza o termo (espaços, tamanho) e acrescenta "karaoke" se faltar. */
+/**
+ * Normaliza o termo (acentos, caixa, espaços, tamanho) e acrescenta
+ * "karaoke" se faltar.
+ * Sem acento e em minúsculas, "Aviões" e "avioes" viram a mesma chave de
+ * cache, e a segunda busca não gasta cota. Atenção: o termo enviado ao
+ * YouTube também vai sem acento; a busca dele tolera isso.
+ */
 export function buildQuery(raw) {
-  const q = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, MAX_QUERY_LENGTH);
+  const q = String(raw || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // tira os acentos
+    .toLowerCase()
+    .replace(/\s+/g, ' ').trim().slice(0, MAX_QUERY_LENGTH);
   if (!q) return '';
   return /karaok/i.test(q) ? q : `${q} karaoke`;
 }

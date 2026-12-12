@@ -1,6 +1,6 @@
 # Worker da busca Online (Cloudflare)
 
-Servidor mínimo da aba **Biblioteca → Online**. Ele guarda as chaves da YouTube Data API (que não podem ficar no site público) e mantém um cache de 24h das buscas, compartilhado entre todos os usuários, para poupar a cota diária.
+Servidor mínimo da aba **Biblioteca → Online**. Ele guarda as chaves da YouTube Data API (que não podem ficar no site público) e mantém um cache de 7 dias das buscas, compartilhado entre todos os usuários, para poupar a cota diária.
 
 - **Endpoint:** `GET /search?q=termo`
 - **Custo:** grátis (plano free da Cloudflare: 100 mil requisições por dia)

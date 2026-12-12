@@ -54,6 +54,7 @@ test('sem chave configurada e termo vazio', async () => {
 });
 
 test('utilitários', () => {
-  assert.equal(buildQuery('Adele Hello Karaokê'), 'Adele Hello Karaokê');
+  assert.equal(buildQuery('Adele Hello Karaokê'), 'adele hello karaoke');
+  assert.equal(buildQuery('  Aviões   do Forró '), buildQuery('avioes do forro'));
   assert.equal(decodeEntities('Rock &amp; Roll &#39;n&#39; &quot;Blues&quot;'), `Rock & Roll 'n' "Blues"`);
 });
