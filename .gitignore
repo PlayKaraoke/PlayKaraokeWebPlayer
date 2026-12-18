@@ -13,3 +13,4 @@ node_modules/
 # Material de design (Stitch, protótipos) — fica só local
 design/
 _demo/
+.idea/
