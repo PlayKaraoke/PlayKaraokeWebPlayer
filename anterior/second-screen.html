@@ -97,6 +97,7 @@
     align-items:center;
     justify-content:center;
     gap:3.2vh;
+    padding-bottom:var(--tk-h, 0px); /* altura da barra de avisos (js/ticker.js) */
     z-index:5;
   }
   /* Tamanhos em vh: crescem junto com a TV (antes tinham teto em px e
@@ -119,6 +120,8 @@
     background-clip:text;
     color:transparent;
   }
+  /* Com 3 próximos, o número encolhe para tudo caber acima da barra Extra grande. */
+  #countdown-overlay:has(.cd-upcoming-row:nth-child(3)) .cd-number{ font-size:14vh; }
   #countdown-overlay .cd-next{
     font-family:'Montserrat',sans-serif;
     font-weight:600;
@@ -227,8 +230,9 @@
   <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/></svg>
 </button>
 
-<script src="js/cdg-player.js?v=3.1.1"></script>
-<script src="js/youtube-player.js?v=3.1.1"></script>
-<script src="js/second-screen.js?v=3.1.1"></script>
+<script src="js/cdg-player.js?v=3.2.1"></script>
+<script src="js/youtube-player.js?v=3.2.1"></script>
+<script src="js/ticker.js?v=3.2.1"></script>
+<script src="js/second-screen.js?v=3.2.1"></script>
 </body>
 </html>

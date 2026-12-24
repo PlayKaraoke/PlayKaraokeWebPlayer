@@ -3,7 +3,7 @@
  *
  * Como funciona:
  *  - Textos ESTÁTICOS do HTML usam o atributo data-i18n="chave" (texto),
- *    data-i18n-title="chave" (tooltip) ou data-i18n-placeholder="chave".
+ *    data-i18n-title="chave" (tooltip), data-i18n-aria="chave" (aria-label) ou data-i18n-placeholder="chave".
  *    Ao trocar de idioma, applyTranslations() varre o DOM e substitui.
  *  - Textos DINÂMICOS gerados no JS usam window.i18n.t('chave', {vars}).
  *  - Inglês é o idioma padrão (sem detecção de navegador — decisão
@@ -264,6 +264,26 @@ const TRANSLATIONS = {
     settings_sec_show: "Show Mode",
     settings_sec_library: "Library",
     settings_sec_pads: "Pads",
+    settings_sec_ticker: "Notices",
+    pill_ticker: "Notices",
+    ticker_bar_title: "Notice bar",
+    ticker_bar_desc: "Scrolling text at the bottom of the second screen, for the audience.",
+    ticker_upcoming: "Next singers",
+    ticker_upcoming_count: "How many",
+    ticker_text1: "Text 1",
+    ticker_text2: "Text 2",
+    ticker_text3: "Text 3",
+    ticker_item_color: "Color",
+    ticker_bg_color: "Bar color",
+    ticker_size: "Bar size",
+    ticker_size_small: "Small",
+    ticker_size_medium: "Medium",
+    ticker_size_large: "Large",
+    ticker_size_xlarge: "Extra large",
+    ticker_speed: "Speed",
+    ticker_bold_hint: "Use *word* for bold.",
+    ticker_label_one: "Next up:",
+    ticker_label_many: "Next up:",
     settings_sec_shortcuts: "Shortcuts",
     settings_sec_about: "About",
     help_link: "Help &amp; manual",
@@ -295,6 +315,7 @@ const TRANSLATIONS = {
     experimental: "EXPERIMENTAL",
     settings_waiting_screen: "Waiting screen (between singers)",
     settings_show_upcoming: "Show upcoming singers",
+    settings_upcoming_count: "How many upcoming singers",
     settings_show_titles: "Show song titles",
     settings_show_counter: "Show autoplay countdown",
     settings_manage_singers_btn: "Manage singers",
@@ -579,6 +600,26 @@ const TRANSLATIONS = {
     settings_sec_show: "Modo Show",
     settings_sec_library: "Biblioteca",
     settings_sec_pads: "Pads",
+    settings_sec_ticker: "Avisos",
+    pill_ticker: "Avisos",
+    ticker_bar_title: "Barra de avisos",
+    ticker_bar_desc: "Texto passando no rodapé da segunda tela, para o público.",
+    ticker_upcoming: "Próximos a cantar",
+    ticker_upcoming_count: "Quantos",
+    ticker_text1: "Texto 1",
+    ticker_text2: "Texto 2",
+    ticker_text3: "Texto 3",
+    ticker_item_color: "Cor",
+    ticker_bg_color: "Cor da barra",
+    ticker_size: "Tamanho da barra",
+    ticker_size_small: "Pequeno",
+    ticker_size_medium: "Médio",
+    ticker_size_large: "Grande",
+    ticker_size_xlarge: "Extra grande",
+    ticker_speed: "Velocidade",
+    ticker_bold_hint: "Use *palavra* para negrito.",
+    ticker_label_one: "Próximo a cantar:",
+    ticker_label_many: "Próximos a cantar:",
     settings_sec_shortcuts: "Atalhos",
     settings_sec_about: "Sobre",
     help_link: "Ajuda e manual",
@@ -610,6 +651,7 @@ const TRANSLATIONS = {
     experimental: "EXPERIMENTAL",
     settings_waiting_screen: "Tela de espera (entre cantores)",
     settings_show_upcoming: "Mostrar os próximos cantores",
+    settings_upcoming_count: "Quantos próximos cantores",
     settings_show_titles: "Mostrar os nomes das músicas",
     settings_show_counter: "Mostrar a contagem do autoplay",
     settings_manage_singers_btn: "Gerenciar cantores",
@@ -680,6 +722,9 @@ function applyTranslations(root) {
   if (!root) document.documentElement.lang = currentLang === 'pt' ? 'pt-BR' : 'en';
   scope.querySelectorAll('[data-i18n]').forEach(el => {
     el.innerHTML = t(el.getAttribute('data-i18n'));
+  });
+  scope.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
   });
   scope.querySelectorAll('[data-i18n-title]').forEach(el => {
     el.title = t(el.getAttribute('data-i18n-title'));
