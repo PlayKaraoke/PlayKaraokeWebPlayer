@@ -1,6 +1,6 @@
 // ?v= igual ao do index.html: muda a cada versão pra o navegador não usar
 // um arquivo velho do cache (o GitHub Pages manda guardar por 10 min).
-import { AudioEngine } from './audio-engine.js?v=3.2.2';
+import { AudioEngine } from './audio-engine.js?v=3.2.3';
 
 const el = (id) => document.getElementById(id);
 
@@ -285,11 +285,14 @@ function createRemoteYouTubePlayer(cbs) {
       timeAt = Date.now();
       duration = 0;
       await new Promise((resolve) => {
+        this.cancelLoad(); // carga anterior abandonada
         loadWaiter = { id, resolve };
         setTimeout(() => { if (loadWaiter && loadWaiter.resolve === resolve) { loadWaiter = null; resolve(); } }, 8000);
         broadcastToSecondScreen({ type: 'init-youtube', videoId: id, remote: true, autoplay, startAt, volume });
       });
     },
+    /** Para de esperar a segunda tela carregar (ela fechou, ou veio outra carga). */
+    cancelLoad() { if (loadWaiter) { loadWaiter.resolve(); loadWaiter = null; } },
     play() { if (videoId) command('play'); },
     pause() { if (videoId) command('pause'); },
     stop() { if (videoId) { playing = false; command('stop'); } },
@@ -836,7 +839,8 @@ function isGhostFile(file) {
   return file.name.startsWith('._');
 }
 
-async function addFilesToQueue(files) {
+/** @param {object} [librarySource] - de onde o arquivo veio, se foi da Biblioteca */
+async function addFilesToQueue(files, librarySource) {
   const list = Array.from(files || []).filter(f => !isGhostFile(f));
   if (!list.length) return;
 
@@ -866,6 +870,7 @@ async function addFilesToQueue(files) {
       title: parsed.title,
       format: isMp4 ? 'MP4' : 'MP3+G',
       type: isMp4 ? 'video' : 'cdg',
+      ...(librarySource ? { librarySource } : {}),
     };
     if (firstNewIndex === -1) firstNewIndex = playlist.length;
     playlist.push(item);
@@ -1001,7 +1006,10 @@ async function selectTrack(index, { autoplay, initialSemitones } = { autoplay: f
     showTurn = turn; // a vez continua sendo do mesmo cantor ("Começar agora" tenta de novo)
     showError(err.message || window.i18n.t('err_load_generic'));
   } finally {
-    if (isCurrent()) showLoading(false);
+    if (isCurrent()) {
+      showLoading(false);
+      scheduleShowTurnSync(); // a música da vez pode ter sido trocada durante o carregamento
+    }
   }
   return isCurrent() && mode !== null;
 }
@@ -2241,6 +2249,8 @@ function sendCurrentStateToSecondScreen() {
   }
 }
 
+let runningHandoff = null; // troca de tela em andamento (Promise)
+
 /**
  * Liga/desliga "segunda tela como player principal" e transfere a música
  * atual no mesmo ponto (tocando ou pausada): YouTube passa pro player da
@@ -2253,15 +2263,28 @@ function setSecondScreenPlayer(on) {
   const fromYt = yt();
   const fromMedia = mediaEl();
   secondScreenPlayer = on;
-  if (mode === 'youtube') handoffYouTube(fromYt, yt());
-  else if (mode === 'video') handoffMedia(fromMedia, mediaEl());
+  if (!on) ytRemote.cancelLoad();
+  const toYt = yt();
+  const toMedia = mediaEl();
+  const generation = selectTrackGeneration;
+  const isCurrent = () => generation === selectTrackGeneration; // false: já escolheram outra música
+  const handoff = mode === 'youtube' ? () => handoffYouTube(fromYt, toYt, isCurrent)
+    : mode === 'video' ? () => handoffMedia(fromMedia, toMedia, isCurrent) : null;
+  if (handoff) {
+    // F5 na segunda tela: fecha e abre em seguida. A volta espera a ida
+    // terminar, senão lia a posição de um player ainda vazio (0, pausado).
+    const current = (runningHandoff ? runningHandoff.then(handoff) : handoff())
+      .catch(err => console.error('[App] Erro ao trocar de tela:', err))
+      .then(() => { if (runningHandoff === current) runningHandoff = null; });
+    runningHandoff = current;
+  }
   updateStageVisibility();
   updatePlayIcon();
 }
 
-async function handoffYouTube(from, to) {
+async function handoffYouTube(from, to, isCurrent) {
   const id = from.getVideoId();
-  if (!id) return;
+  if (!id || !isCurrent()) return;
   const startAt = from.getCurrentTime();
   const autoplay = from.isPlaying();
   from.stop();
@@ -2275,8 +2298,8 @@ async function handoffYouTube(from, to) {
   refreshIdleState();
 }
 
-async function handoffMedia(from, to) {
-  if (!currentVideoUrl) return;
+async function handoffMedia(from, to, isCurrent) {
+  if (!currentVideoUrl || !isCurrent()) return;
   const startAt = from.currentTime || 0;
   const wasPlaying = !from.paused;
   from.pause();
@@ -2293,6 +2316,7 @@ async function handoffMedia(from, to) {
       setTimeout(resolve, 3000);
     });
   }
+  if (!isCurrent()) return;
   to.currentTime = startAt;
   if (wasPlaying) await to.play().catch(() => {});
   updatePlayIcon();
@@ -2550,13 +2574,7 @@ async function addLibraryItemToQueue(item) {
   }
   try {
     const file = await library.getFileForItem(item);
-    const beforeLength = playlist.length;
-    await addFilesToQueue([file]);
-    if (playlist.length > beforeLength) {
-      const newItem = playlist[playlist.length - 1];
-      newItem.librarySource = libraryItemSource(item);
-      persistPlaylist();
-    }
+    await addFilesToQueue([file], libraryItemSource(item));
   } catch (err) {
     console.error('[App] Erro ao ler arquivo da biblioteca:', err);
     showError(window.i18n.t('err_library_read_fail'));
@@ -3194,8 +3212,10 @@ async function renderSwapDeviceResults() {
   if (!results.length) { showSwapMessage('library_no_results'); return; }
   results.forEach(item => {
     swapSongResults.appendChild(swapResultRow(item.title, [item.artist, item.code].filter(Boolean).join(' · ') || item.format, async () => {
+      const singerId = swapSingerId;
       try {
         const file = await library.getFileForItem(item);
+        if (swapSingerId !== singerId) return; // a janela foi fechada ou já é de outro cantor
         applySwap({
           id: 'track_' + (++playlistIdCounter), file,
           code: item.code, artist: item.artist, title: item.title,
@@ -3298,7 +3318,9 @@ async function loadCurrentSingerTurn(autoplay) {
   playlist = [song];
   currentIndex = -1;
   showTurn = { singerId: singer.id, singerName: singer.name, song };
-  return selectTrack(0, { autoplay, initialSemitones: song.savedSemitones || 0 });
+  const loaded = await selectTrack(0, { autoplay: false, initialSemitones: song.savedSemitones || 0 });
+  if (loaded && autoplay) finishSingerCountdown(); // toca, ou recarrega se a música da vez mudou no meio
+  return loaded;
 }
 
 
@@ -4024,9 +4046,13 @@ detailEditNameBtn.addEventListener('click', async () => {
   const newName = await showPromptModal(window.i18n.t('prompt_rename_singer'), singer.name);
   if (newName === null) return; // cancelou
   const trimmed = newName.trim();
-  if (!trimmed || trimmed === singer.name) return;
+  const oldName = singer.name;
+  if (!trimmed || trimmed === oldName) return;
   try {
     singerManager.renameSinger(singer.id, trimmed);
+    // O relatório conta por nome: as músicas já cantadas acompanham.
+    showHistory.forEach(h => { if (h.cantor === oldName) h.cantor = trimmed; });
+    persistShowHistory();
     detailSingerName.textContent = singer.name;
     renderManageSingersList();
     renderSingerRoundView();
@@ -4191,9 +4217,9 @@ let detailSearchGeneration = 0;
 let detailSource = 'device';
 
 /** Adiciona uma música na fila do cantor aberto no Gerenciar Cantores. */
-function addSongToManagedSinger(song) {
-  singerManager.addSongToSinger(selectedManageSingerId, false, song);
-  detailAddSongSearch.classList.add('hidden');
+function addSongToManagedSinger(song, singerId = selectedManageSingerId) {
+  singerManager.addSongToSinger(singerId, false, song);
+  if (singerId === selectedManageSingerId) detailAddSongSearch.classList.add('hidden');
   renderManageSingerDetail(selectedManageSingerId);
   renderManageSingersList();
   renderSingerRoundView();
@@ -4235,6 +4261,7 @@ async function renderDetailDeviceResults() {
       sub: [item.artist, item.code].filter(Boolean).join(' · '),
       chip: createFormatChip(item),
       onPick: async () => {
+        const singerId = selectedManageSingerId; // com o HD lento, o operador pode abrir outro cantor
         try {
           const file = await library.getFileForItem(item);
           addSongToManagedSinger({
@@ -4242,7 +4269,7 @@ async function renderDetailDeviceResults() {
             file, code: item.code, artist: item.artist, title: item.title,
             format: item.format, type: item.type, savedSemitones: 0,
             librarySource: libraryItemSource(item),
-          });
+          }, singerId);
         } catch (err) {
           showError(err.message || window.i18n.t('err_load_generic'));
         }

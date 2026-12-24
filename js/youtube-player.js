@@ -13,6 +13,7 @@
  */
 
 const YT_API_URL = 'https://www.youtube.com/iframe_api';
+const YT_READY_TIMEOUT_MS = 15000; // internet travada não dá erro: sem limite, ficava carregando pra sempre
 const YT_STATE = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
 let ytApiPromise = null;
 
@@ -60,7 +61,17 @@ function createYouTubePlayer(hostEl, opts = {}) {
 
   function ensurePlayer() {
     if (readyPromise) return readyPromise;
-    readyPromise = loadYouTubeApi().then(YT => new Promise((resolve) => {
+    let expired = false;
+    let timerId = null;
+    const timeout = new Promise((_, reject) => {
+      timerId = setTimeout(() => {
+        expired = true;
+        ytApiPromise = null; // permite tentar de novo
+        reject(new Error('youtube_timeout'));
+      }, YT_READY_TIMEOUT_MS);
+    });
+    const ready = loadYouTubeApi().then(YT => new Promise((resolve) => {
+      if (expired) return;
       const mount = document.createElement('div');
       hostEl.appendChild(mount);
       player = new YT.Player(mount, {
@@ -73,6 +84,7 @@ function createYouTubePlayer(hostEl, opts = {}) {
         },
         events: {
           onReady: () => {
+            if (expired) return;
             if (muted) player.mute(); else player.setVolume(Math.round(volume * 100));
             resolve(player);
           },
@@ -83,10 +95,13 @@ function createYouTubePlayer(hostEl, opts = {}) {
           },
         },
       });
-    })).catch(err => {
+    }));
+    readyPromise = Promise.race([ready, timeout]).catch(err => {
       readyPromise = null;
+      player = null;
+      hostEl.textContent = '';
       throw err;
-    });
+    }).finally(() => clearTimeout(timerId));
     return readyPromise;
   }
 
@@ -124,6 +139,7 @@ function createYouTubePlayer(hostEl, opts = {}) {
     playing = false;
     stopTimeUpdates();
     await new Promise((resolve) => {
+      if (cueWaiter) cueWaiter(); // carga anterior abandonada
       cueWaiter = resolve;
       setTimeout(() => { if (cueWaiter === resolve) { cueWaiter = null; resolve(); } }, 8000);
       const args = { videoId: id, startSeconds: Math.max(0, startAt || 0) };

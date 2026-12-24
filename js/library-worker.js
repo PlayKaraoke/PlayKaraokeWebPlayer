@@ -101,6 +101,7 @@ function createLibraryIndexCore(post, idb, parseName) {
     const f = { name: folderName, dirs: [''], names: [], dirIdx: [], texts: [], scannedAt: Date.now() };
     const dirPaths = new Map([['', 0]]);
 
+    let skippedFolder = false;
     async function walk(dirHandle, relPath) {
       let myIdx = dirPaths.get(relPath);
       // Uma subpasta ilegível ("System Volume Information", sem permissão,
@@ -123,6 +124,7 @@ function createLibraryIndexCore(post, idb, parseName) {
         }
       } catch (err) {
         if (relPath === '') throw err; // a própria pasta escolhida falhou: aí é erro de verdade
+        skippedFolder = true;
       }
     }
 
@@ -131,6 +133,9 @@ function createLibraryIndexCore(post, idb, parseName) {
       cancelled.delete(folderId);
       return { cancelled: true, count: folders.has(folderId) ? folders.get(folderId).names.length : 0 };
     }
+    // Foi só uma subpasta ilegível, ou o HD caiu no meio? Se nem a pasta
+    // principal abre mais, dá erro aqui e o índice anterior fica valendo.
+    if (skippedFolder) { for await (const _ of handle.values()) break; }
     folders.set(folderId, f);
     try { await save(folderId, f); } catch (err) { /* índice fica só na memória desta sessão */ }
     return { count: f.names.length, scannedAt: f.scannedAt, cancelled: false };

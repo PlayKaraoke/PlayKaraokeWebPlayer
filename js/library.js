@@ -125,14 +125,16 @@ function createLibrary({ onFoldersChange, onIndexChange, onError, createWorker }
     });
   }
 
+  const removedIds = new Set();
+
   function upsertFolder(id, name, handle, fields) {
+    if (removedIds.has(id)) return; // removida enquanto escaneava/carregava
     let folder = connectedFolders.find(f => f.id === id);
     if (!folder) {
       folder = { id, name, handle, fileCount: 0, scanning: false, progress: 0, needsPermission: false, scannedAt: null };
       connectedFolders.push(folder);
     }
     Object.assign(folder, fields);
-    return folder;
   }
 
   async function scanAndRegister(id, name, handle) {
@@ -228,6 +230,8 @@ function createLibrary({ onFoldersChange, onIndexChange, onError, createWorker }
   }
 
   async function removeFolder(id) {
+    removedIds.add(id);
+    if (connectedFolders.some(f => f.id === id && f.scanning)) cancelScan(id).catch(() => {});
     connectedFolders = connectedFolders.filter(f => f.id !== id);
     try { await call('remove', { folderId: id }); } catch (err) { /* nada salvo */ }
     try {

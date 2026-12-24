@@ -63,3 +63,43 @@ test('segunda tela: player mudo', async () => {
   await p.load('abc');
   assert.equal(players[0].muted, true);
 });
+
+test('internet travada: desiste depois do limite, e a próxima tentativa funciona', async () => {
+  const { win } = setup();
+  const YT = win.YT;
+  delete win.YT; // o script da API nunca chega (e não dá erro)
+  const realSetTimeout = win.setTimeout.bind(win);
+  win.setTimeout = (fn, ms) => realSetTimeout(fn, ms === 15000 ? 10 : ms);
+  const p = win.createYouTubePlayer(win.document.getElementById('host'));
+  await assert.rejects(p.load('abc'), /youtube_timeout/);
+  win.setTimeout = realSetTimeout;
+  win.YT = YT;
+  await p.load('abc');
+  assert.equal(p.getVideoId(), 'abc');
+});
+
+test('player que nunca fica pronto também desiste, sem deixar sobra na tela', async () => {
+  const { win } = setup();
+  const YT = win.YT;
+  win.YT = { Player: class {} };
+  const realSetTimeout = win.setTimeout.bind(win);
+  win.setTimeout = (fn, ms) => realSetTimeout(fn, ms === 15000 ? 10 : ms);
+  const p = win.createYouTubePlayer(win.document.getElementById('host'));
+  await assert.rejects(p.load('abc'), /youtube_timeout/);
+  assert.equal(win.document.getElementById('host').children.length, 0);
+  win.setTimeout = realSetTimeout;
+  win.YT = YT;
+  await p.load('abc');
+  assert.equal(p.getVideoId(), 'abc');
+});
+
+test('duas cargas seguidas: a primeira não fica pendurada', async () => {
+  const { win } = setup();
+  const p = win.createYouTubePlayer(win.document.getElementById('host'));
+  await p.load('um');
+  const first = p.load('dois');
+  await Promise.resolve();
+  const second = p.load('tres');
+  const hung = new Promise(r => setTimeout(() => r('pendurada'), 300));
+  assert.notEqual(await Promise.race([Promise.all([first, second]), hung]), 'pendurada');
+});

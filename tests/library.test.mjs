@@ -71,8 +71,8 @@ function session(pickedDirs, idb) {
     w.postMessage = (m) => setTimeout(() => core.handle(m));
     return w;
   };
-  const events = { folders: 0 };
-  const lib = win.createLibrary({ onFoldersChange() { events.folders++; }, onIndexChange() {}, onError(e) { throw new Error(e); }, createWorker });
+  const events = { folders: 0, errors: [] };
+  const lib = win.createLibrary({ onFoldersChange() { events.folders++; }, onIndexChange() {}, onError(e) { events.errors.push(e); }, createWorker });
   return { lib, events };
 }
 
@@ -165,4 +165,48 @@ test('cancelar o escaneamento mantém o índice anterior', async () => {
   await running;
   assert.equal(lib.getIndexSize(), 3);
   assert.equal(lib.getConnectedFolders()[0].scanning, false);
+});
+
+test('HD cai no meio do "Atualizar": avisa e mantém o índice anterior', async () => {
+  const songs = Array.from({ length: 50 }, (_, i) => f(`A - Musica ${i}.zip`));
+  let gone = false;
+  const sub = fakeDir('Karaoke', songs);
+  sub.values = async function* () { for (const [i, s] of songs.entries()) { if (i === 5) await cable(); yield s; } };
+  const hd = fakeDir('HD', [sub]);
+  const originalValues = hd.values;
+  hd.values = async function* () { if (gone) throw new Error('NotFoundError'); yield* originalValues.call(this); };
+  let pull = false;
+  async function cable() { if (pull) { gone = true; throw new Error('NotFoundError'); } }
+  const idb = memoryIndexedDB();
+  const { lib, events } = session([hd], idb);
+  await lib.connectNewFolder();
+  pull = true;
+  await lib.rescanFolder(lib.getConnectedFolders()[0].id);
+  assert.equal(lib.getIndexSize(), 50);
+  assert.equal((await lib.search('musica 49')).length, 1);
+  assert.equal(events.errors.length, 1);
+  const reopened = session([], idb).lib;
+  await reopened.restoreSavedFolders();
+  assert.equal(reopened.getIndexSize(), 50, 'o índice salvo foi trocado pelo incompleto');
+});
+
+test('subpasta ilegível (com o HD no lugar) continua só sendo pulada', async () => {
+  const locked = fakeDir('System Volume Information', []);
+  locked.values = async function* () { throw new Error('NotAllowedError'); };
+  const { lib, events } = session([fakeDir('HD', [locked, f('A - Boa.zip')])], memoryIndexedDB());
+  await lib.connectNewFolder();
+  assert.equal(lib.getIndexSize(), 1);
+  assert.equal(events.errors.length, 0);
+});
+
+test('pasta removida durante o escaneamento não volta', async () => {
+  const hd = fakeDir('HD', []);
+  hd.values = async function* () { for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 3)); yield f(`A - Musica ${i}.zip`); } };
+  const { lib } = session([hd], memoryIndexedDB());
+  const scanning = lib.connectNewFolder();
+  await new Promise(r => setTimeout(r, 25));
+  await lib.removeFolder(lib.getConnectedFolders()[0].id);
+  await scanning;
+  assert.equal(lib.getConnectedFolders().length, 0);
+  assert.equal((await lib.search('musica')).length, 0);
 });

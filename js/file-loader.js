@@ -3,7 +3,7 @@
  *  - .zip  -> extrai o .cdg e o arquivo de áudio (mp3/wav) de dentro
  *  - .mp4  -> vídeo com letras já embutidas, tocado direto
  *
- * Depende da global JSZip (carregada via CDN no index.html).
+ * Depende da global JSZip (js/jszip.min.js, cópia da versão 3.10.2).
  */
 
 const AUDIO_EXTENSIONS = ['.mp3', '.wav', '.ogg', '.m4a'];

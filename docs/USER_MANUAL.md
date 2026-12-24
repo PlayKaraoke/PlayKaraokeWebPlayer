@@ -1,6 +1,6 @@
 # PlayKaraoke Player: User Manual
 
-> Applies to **v3.2.2**. For a short overview, see the [README](../README.md). The same guide is inside the app (**Settings › Help & manual**), in English and Portuguese.
+> Applies to **v3.2.3**. For a short overview, see the [README](../README.md). The same guide is inside the app (**Settings › Help & manual**), in English and Portuguese.
 
 **Contents**
 1. [The screen at a glance](#1-the-screen-at-a-glance)
