@@ -1,6 +1,6 @@
 # PlayKaraoke Player: User Manual
 
-> Applies to **v3.2.1**. For a short overview, see the [README](../README.md). The same guide is inside the app (**Settings › Help & manual**), in English and Portuguese.
+> Applies to **v3.2.2**. For a short overview, see the [README](../README.md). The same guide is inside the app (**Settings › Help & manual**), in English and Portuguese.
 
 **Contents**
 1. [The screen at a glance](#1-the-screen-at-a-glance)
@@ -112,7 +112,7 @@ A controls-free window for a TV, projector or singer-facing monitor.
 - **CDG:** the audio stays on the main screen, and the main screen uses lightweight drawing (it becomes a preview).
 - Opening or closing the second screen mid-song hands playback over at the same point.
 
-Click the toggle again to close it.
+Click the toggle again to close it. If you reload the main screen (F5), the second screen reconnects on its own.
 
 ### Notice bar
 
@@ -128,7 +128,7 @@ A thin scrolling bar at the bottom of the **second screen** only (the operator s
 
 The queue becomes a rotation of **singers**, each with up to **5 songs**. When a song ends, the turn moves to the next singer, and after the last singer it goes back to the first.
 
-**Starting:** click **Start Show Mode**. The show's duration is counted from this moment. The player then asks **how the rotation will work**, which decides where a newcomer goes in the list:
+**Starting:** click **Start Show Mode**. If there are songs in the queue, you're asked to confirm, because the rotation replaces them. The show's duration is counted from this moment. The player then asks **how the rotation will work**, which decides where a newcomer goes in the list:
 
 | Rotation type | How it works |
 |---|---|
@@ -170,7 +170,7 @@ Click the gear in the top bar. The sections are on the left.
 
 | Section | Options |
 |---|---|
-| **General** | Language (English / Português), Theme (**Dark**, recommended for shows, or **Light**), **Performance mode** for older computers (CDG lyrics use much less processing; the look changes very slightly) |
+| **General** | Language (English / Português), Theme (**Dark**, recommended for shows, or **Light**), **Performance mode** for older computers (CDG lyrics use much less processing; the look changes very slightly), and **Compact list** (shorter rows, so more singers and songs fit on the screen) |
 | **Playback** | Autoplay and the wait between songs; automatic applause; ambient music: on/off, volume, and the source: **App songs** or **My songs** (a folder with your own MP3s, played in random order with no repeats) |
 | **Display** | Background image shown when nothing is playing (ideal 1920×1080, lasts for the current session); custom CDG colors (experimental) |
 | **Notices** | The notice bar on the second screen ([section 6](#6-the-second-screen)) |
@@ -185,6 +185,8 @@ Click the gear in the top bar. The sections are on the left.
 ## 9. Keyboard shortcuts
 
 Shortcuts are **off by default**, so a bump on the keyboard can't disrupt the show. Turn them on in **Settings › Shortcuts**. They never work while you're typing or with a window open.
+
+These always work, even with shortcuts off: `Esc` closes the open window, and `Tab` + `Enter` opens a song or singer in the list.
 
 | Action | Mac | Windows |
 |---|---|---|
@@ -208,6 +210,7 @@ Shortcuts are **off by default**, so a bump on the keyboard can't disrupt the sh
 | Second screen doesn't open | Allow pop-ups for this site |
 | No key change on a video | Your browser doesn't support it for video. Use Chrome or Edge. YouTube songs never have key change |
 | "Today's online search limit was reached" | The daily cap on online searches was used up. Use Devices, or try again tomorrow |
+| A song doesn't open (corrupted file, drive unplugged) | The player is left empty instead of replaying the previous song. Click the song to try again, or skip it |
 | Queue gone after reloading the page | Only songs from your connected folders and YouTube are restored after a reload. Re-add songs that were dragged in or picked manually |
 | Shortcuts do nothing | Turn them on in Settings › Shortcuts, and click outside any text box |
 

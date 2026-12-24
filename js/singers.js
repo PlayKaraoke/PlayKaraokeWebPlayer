@@ -147,13 +147,15 @@ function createSingerManager({ onChange }) {
     notify();
   }
 
-  /** Põe o cantor na posição `toIndex` (0 = primeiro); os do caminho andam uma casa. */
-  function moveSinger(id, toIndex) {
+  /** Põe o cantor na posição `toIndex` (0 = primeiro); os do caminho andam uma casa.
+   * `forceNext`: é o próximo a cantar mesmo que a mesa dele já tenha usado as vagas da rodada. */
+  function moveSinger(id, toIndex, forceNext = false) {
     const from = singers.findIndex(s => s.id === id);
     if (from === -1) return;
     const [moved] = singers.splice(from, 1);
     singers.splice(Math.max(0, Math.min(singers.length, toIndex)), 0, moved);
-    if (forcedNextId === id) forcedNextId = null; // mudou de lugar de novo: vale o novo lugar
+    if (forceNext) forcedNextId = id; // antes do notify: a prévia e o que é salvo já saem certos
+    else if (forcedNextId === id) forcedNextId = null; // mudou de lugar de novo: vale o novo lugar
     notify();
   }
 
@@ -161,8 +163,7 @@ function createSingerManager({ onChange }) {
   function moveSingerNext(id) {
     if (id === currentSingerId) return;
     const rest = singers.filter(s => s.id !== id);
-    moveSinger(id, rest.findIndex(s => s.id === currentSingerId) + 1);
-    forcedNextId = id; // canta mesmo que a mesa dele já tenha usado as vagas da rodada
+    moveSinger(id, rest.findIndex(s => s.id === currentSingerId) + 1, true);
   }
 
   /** Último da rodada: logo antes do cantor da vez (a rodada é circular).

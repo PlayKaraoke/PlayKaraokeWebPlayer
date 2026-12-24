@@ -75,3 +75,7 @@ test('parser: código + título sem artista, e sem falsos positivos', () => {
   assert.deepEqual({ ...win.parseKaraokeFilename('Blink 182 - All the Small Things.zip') }, { code: null, artist: 'Blink 182', title: 'All the Small Things' });
   assert.deepEqual({ ...win.parseKaraokeFilename('Nome da Musica - Artista - Ao Vivo.zip') }, { code: null, artist: 'Nome da Musica', title: 'Artista - Ao Vivo' });
 });
+
+test('arquivo que não é um zip de verdade dá o erro do app, não o do JSZip', async () => {
+  await assert.rejects(win.loadKaraokeFile(new File(['lixo'], 'x.zip')), /\.cdg/);
+});

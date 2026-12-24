@@ -359,6 +359,11 @@
         ticker.update(msg.state);
         break;
       }
+      case 'main-ready': {
+        // A tela principal recarregou (F5): só a janela que abriu esta responde por ela.
+        if (window.opener) window.opener.postMessage({ type: 'playkaraoke-second-screen' }, location.origin);
+        break;
+      }
       case 'clear': {
         if (!videoEl.paused) videoEl.pause();
         if (ytPlayer) ytPlayer.clear();

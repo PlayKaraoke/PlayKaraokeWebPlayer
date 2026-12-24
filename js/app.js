@@ -1,6 +1,6 @@
 // ?v= igual ao do index.html: muda a cada versão pra o navegador não usar
 // um arquivo velho do cache (o GitHub Pages manda guardar por 10 min).
-import { AudioEngine } from './audio-engine.js?v=3.2.1';
+import { AudioEngine } from './audio-engine.js?v=3.2.2';
 
 const el = (id) => document.getElementById(id);
 
@@ -444,6 +444,47 @@ function showConfirmModal(message) {
   });
 }
 
+/** Janela aberta mais à frente (as Configurações ficam atrás das outras, ver o z-index). */
+function topModal() {
+  const open = [...document.querySelectorAll('.modal-back:not(.hidden)')];
+  return open.filter(m => m !== settingsModalBackdrop).pop() || open[0] || null;
+}
+
+// Esc fecha só a janela da frente, pelo Cancelar/✕ dela. Na captura: senão o
+// Esc que fecha uma janela chegava também na que está atrás.
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.isComposing || editingSingerPosition()) return;
+  const modal = topModal();
+  if (!modal) return;
+  e.preventDefault();
+  e.stopPropagation();
+  modal.querySelector('[id$="cancel-btn"], [id$="close-btn"]').click();
+}, true);
+
+/** Linha clicável também pelo teclado: o nome recebe o foco e Enter/Espaço
+ * valem como o clique na linha. */
+function makeRowKeyboardable(row, nameEl) {
+  nameEl.tabIndex = 0;
+  nameEl.setAttribute('role', 'button');
+  nameEl.classList.add('row-key');
+  nameEl.addEventListener('keydown', (e) => {
+    // Com os atalhos ligados, Espaço continua sendo play/pausa.
+    if (e.key !== 'Enter' && (e.key !== ' ' || shortcutsToggle.checked)) return;
+    e.preventDefault();
+    const list = row.parentElement;
+    const at = [...list.children].indexOf(row);
+    row.click();
+    const modal = topModal();
+    if (!row.isConnected && list.children[at]) { // a lista foi redesenhada: o foco volta pra mesma linha
+      const same = list.children[at].querySelector('.row-key');
+      if (same) same.focus();
+    }
+    if (!modal || modal.contains(document.activeElement)) return;
+    const target = modal.querySelector('.sel .row-key') || modal.querySelector('.btn.primary:not(.hidden)') || modal.querySelector('button');
+    if (target) target.focus();
+  });
+}
+
 let errorBannerTimerId = null;
 function showError(msg) {
   errorBanner.textContent = msg;
@@ -674,6 +715,7 @@ function renderPlaylist() {
     const titleEl = document.createElement('span');
     titleEl.className = 'nm';
     titleEl.textContent = item.title;
+    makeRowKeyboardable(row, titleEl);
     titleLine.appendChild(titleEl);
     if (isActive) titleLine.appendChild(createNowChip('now_playing_badge'));
     else if (i === currentIndex + 1 && currentIndex >= 0) {
@@ -779,7 +821,7 @@ function removeFromPlaylist(index) {
       return;
     }
     const nextIndex = Math.min(index, playlist.length - 1);
-    selectTrack(nextIndex, { autoplay: false });
+    selectTrack(nextIndex, { autoplay: false, initialSemitones: playlist[nextIndex].savedSemitones || 0 });
     return;
   }
 
@@ -842,8 +884,10 @@ async function addFilesToQueue(files) {
 
 let selectTrackGeneration = 0;
 
+/** Carrega a música no player. Resolve com true se ela ficou carregada, e
+ * false se falhou ou se outra escolha (ou o Parar) tomou o lugar dela. */
 async function selectTrack(index, { autoplay, initialSemitones } = { autoplay: false, initialSemitones: 0 }) {
-  if (index < 0 || index >= playlist.length) return;
+  if (index < 0 || index >= playlist.length) return false;
   cancelCountdown();
 
   // Rede de segurança contra chamadas sobrepostas: se `selectTrack` for
@@ -869,7 +913,7 @@ async function selectTrack(index, { autoplay, initialSemitones } = { autoplay: f
     const result = item.type === 'youtube'
       ? { type: 'youtube', videoId: item.videoId }
       : await window.loadKaraokeFile(item.file || await resolvePendingLibraryFile(item));
-    if (!isCurrent()) return; // uma chamada mais nova já assumiu, descarta essa
+    if (!isCurrent()) return false; // uma chamada mais nova já assumiu, descarta essa
     applauseTriggered = false;
     silenceAccumMs = 0;
     lastSilenceCheckMs = 0;
@@ -880,7 +924,7 @@ async function selectTrack(index, { autoplay, initialSemitones } = { autoplay: f
       currentCdgBuffer = result.cdgBuffer;
       cdgPlayer.load(result.cdgBuffer);
       await engine.loadArrayBuffer(result.audioBuffer);
-      if (!isCurrent()) return;
+      if (!isCurrent()) return false;
       setStage('cdg');
       timeDuration.textContent = formatTime(engine.getDuration());
       seekBar.max = String(Math.floor(engine.getDuration() * 1000));
@@ -904,7 +948,7 @@ async function selectTrack(index, { autoplay, initialSemitones } = { autoplay: f
       // CDG — só funciona no motor de thread separada (worklet); se caiu
       // pro motor antigo, o vídeo toca normal, sem ajuste de tom.
       const pitchOk = await engine.ensureVideoPitchSupport();
-      if (!isCurrent()) return;
+      if (!isCurrent()) return false;
       videoPitchRouted = pitchOk && engine.attachVideoElement(media);
       applyMediaVolume();
       if (!videoPitchRouted) {
@@ -926,7 +970,7 @@ async function selectTrack(index, { autoplay, initialSemitones } = { autoplay: f
       } catch (err) {
         throw new Error(window.i18n.t('youtube_err_load'));
       }
-      if (!isCurrent()) return;
+      if (!isCurrent()) return false;
       timeDuration.textContent = formatTime(player.getDuration());
       seekBar.value = '0';
       // Player local: a segunda tela carrega uma cópia muda pra acompanhar.
@@ -948,12 +992,18 @@ async function selectTrack(index, { autoplay, initialSemitones } = { autoplay: f
     if (autoplay) await playLoadedTrack();
     refreshIdleState();
   } catch (err) {
-    if (!isCurrent()) return; // erro de uma chamada já obsoleta -- ignora silenciosamente
+    if (!isCurrent()) return false; // erro de uma chamada já obsoleta -- ignora silenciosamente
     console.error(err);
+    // Esvazia o player: a música anterior continuava nele, e o Play (ou o
+    // autoplay) tocava ela de novo no lugar da que não abriu.
+    const turn = showTurn;
+    resetToEmptyState();
+    showTurn = turn; // a vez continua sendo do mesmo cantor ("Começar agora" tenta de novo)
     showError(err.message || window.i18n.t('err_load_generic'));
   } finally {
     if (isCurrent()) showLoading(false);
   }
+  return isCurrent() && mode !== null;
 }
 
 /** Para qualquer mídia tocando agora (CDG e/ou vídeo), sem mexer no palco. */
@@ -1083,7 +1133,9 @@ function openTrackModal(index) {
   if (!item) return;
   modalTrackIndex = index;
 
-  const isActive = index === currentIndex;
+  // Depois do Parar (ou de um arquivo que não abriu) a música da fila não
+  // está mais no player: volta a oferecer "Tocar".
+  const isActive = index === currentIndex && mode !== null;
   // Pra música ativa, mostra o tom que está tocando agora. Pra música em
   // espera, mostra o tom já salvo pra ela (se algum dia "Aplicar tom" já
   // foi usado nela antes) — assim reabrir o modal não perde a escolha.
@@ -1132,7 +1184,7 @@ trackModalBackdrop.addEventListener('click', (e) => {
 tmApplyBtn.addEventListener('click', () => {
   const index = modalTrackIndex;
   const semitones = modalPitchValue;
-  const isActive = index === currentIndex;
+  const isActive = index === currentIndex && mode !== null;
   if (playlist[index]) playlist[index].savedSemitones = semitones;
   closeTrackModal();
   if (isActive) {
@@ -1187,9 +1239,9 @@ function resetToEmptyState() {
   restartBtn.disabled = true;
   updatePlayIcon();
   renderPlaylist();
-  refreshIdleState();
-
+  // Antes do refreshIdleState: o 'clear' apagava o cartão do cantor da vez.
   broadcastToSecondScreen({ type: 'clear' });
+  refreshIdleState();
 }
 
 // ---------- Carregar arquivos (botão / drop / input) ----------
@@ -1529,8 +1581,8 @@ async function handleSingerModeSongEnded({ elapsedSec } = {}) {
     logSongToShowHistory(singer ? singer.name : turn.singerName, turn.song, currentSemitones, Math.round(duration));
     singerManager.completeTurn(turn.singerId, turn.song, { semitone: currentSemitones });
   }
-  await loadCurrentSingerTurn(false);
-  if (autoplayToggle.checked && showTurn) startSingerCountdown();
+  const loaded = await loadCurrentSingerTurn(false);
+  if (loaded && autoplayToggle.checked && showTurn) startSingerCountdown();
 }
 
 function startSingerCountdown() {
@@ -1647,8 +1699,8 @@ async function handleSimpleModeSongEnded() {
     return;
   }
   const nextIndex = currentIndex + 1;
-  await selectTrack(nextIndex, { autoplay: false, initialSemitones: playlist[nextIndex].savedSemitones || 0 });
-  startAutoplayCountdownIfNeeded();
+  const loaded = await selectTrack(nextIndex, { autoplay: false, initialSemitones: playlist[nextIndex].savedSemitones || 0 });
+  if (loaded) startAutoplayCountdownIfNeeded(); // não por cima de uma música escolhida às pressas
 }
 
 function startAutoplayCountdownIfNeeded() {
@@ -1770,7 +1822,7 @@ ambientChooseFolderBtn.addEventListener('click', async () => {
     : await ambientPlaylist.chooseFolder(el('ambient-folder-input'));
   if (changed) restartAmbientFromNewSource();
 });
-ambientPlaylist.restore().then(renderAmbientSource);
+const ambientRestored = ambientPlaylist.restore().then(renderAmbientSource);
 
 function getAmbientTargetVolume() {
   return Number(ambientVolumeSlider.value) / 100;
@@ -1808,7 +1860,19 @@ async function startAmbient() {
     ambientHasTrack = true;
   }
   ambientAudio.volume = 0;
-  ambientAudio.play().catch(err => console.warn('[App] Não foi possível tocar a música ambiente:', err));
+  ambientAudio.play().catch(err => {
+    console.warn('[App] Não foi possível tocar a música ambiente:', err);
+    // Depois de um F5 o navegador só libera som no primeiro clique/tecla.
+    if (err && err.name === 'NotAllowedError') {
+      const resume = () => {
+        window.removeEventListener('pointerdown', resume);
+        window.removeEventListener('keydown', resume);
+        if (ambientActive) ambientAudio.play().catch(() => {});
+      };
+      window.addEventListener('pointerdown', resume);
+      window.addEventListener('keydown', resume);
+    }
+  });
   fadeAudioTo(ambientAudio, getAmbientTargetVolume(), 1200);
 }
 
@@ -2241,6 +2305,20 @@ function isSecondScreenOpen() {
   return !!(secondScreenWindow && !secondScreenWindow.closed);
 }
 
+// F5 na tela principal: a segunda tela continua aberta, mas a página nova não
+// a conhece. Ela responde ao 'main-ready' (fim deste arquivo) por
+// window.opener, e e.source é a janela dela.
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'playkaraoke-second-screen') return;
+  if (isSecondScreenOpen()) return;
+  secondScreenWindow = e.source;
+  updateSecondScreenIndicator();
+  watchSecondScreenClose();
+  broadcastToSecondScreen({ type: 'clear' }); // o que ela mostrava era da página anterior
+  sendCurrentStateToSecondScreen();
+  refreshIdleState();
+});
+
 function updateSecondScreenIndicator() {
   const open = isSecondScreenOpen();
   cdgPlayer.setLightMode(lightModeToggle.checked || open);
@@ -2257,7 +2335,10 @@ function openSecondScreen() {
   ensureSecondScreenChannel();
   secondScreenWindow = window.open('second-screen.html', 'playkaraoke-second-screen', 'width=960,height=540');
   updateSecondScreenIndicator();
+  watchSecondScreenClose();
+}
 
+function watchSecondScreenClose() {
   if (secondScreenPollId) clearInterval(secondScreenPollId);
   secondScreenPollId = setInterval(() => {
     if (secondScreenWindow && secondScreenWindow.closed) {
@@ -2535,6 +2616,7 @@ function searchResultRow({ title, sub, chip, thumb, onPick, addTitle }) {
   const t = document.createElement('div');
   t.className = 't';
   t.textContent = title;
+  makeRowKeyboardable(row, t);
   const s = document.createElement('div');
   s.className = 's';
   const subText = document.createElement('span');
@@ -2786,8 +2868,9 @@ function actuallyEnableSingerMode() {
   loadCurrentSingerTurn(false);
 }
 
-showModeBtn.addEventListener('click', () => {
+showModeBtn.addEventListener('click', async () => {
   if (!singerModeEnabled) {
+    if (playlist.length && !(await showConfirmModal(window.i18n.t('confirm_start_show_queue')))) return;
     let alreadyDismissed = false;
     try { alreadyDismissed = localStorage.getItem(SHOW_WELCOME_HIDE_KEY) === 'true'; } catch (err) {} // dados do site bloqueados
     if (alreadyDismissed) {
@@ -2865,6 +2948,7 @@ function tableChip(singer) {
   chip.title = window.i18n.t('table_label', { n: singer.table });
   return chip;
 }
+el('welcome-cancel-btn').addEventListener('click', () => showModeWelcomeBackdrop.classList.add('hidden'));
 showModeWelcomeBackdrop.addEventListener('click', (e) => {
   if (e.target === showModeWelcomeBackdrop) showModeWelcomeBackdrop.classList.add('hidden');
 });
@@ -2910,6 +2994,7 @@ function renderSingerRoundView() {
     const nameText = document.createElement('span');
     nameText.className = 'nm';
     nameText.textContent = s.name;
+    makeRowKeyboardable(row, nameText);
     const songCountBadge = document.createElement('span');
     songCountBadge.className = 'count' + (s.songs.length === 0 ? ' empty' : '');
     songCountBadge.textContent = `${s.songs.length}/${singerManager.MAX_SONGS_PER_SINGER}`;
@@ -3199,20 +3284,21 @@ swapSongFileInput.addEventListener('change', () => {
   });
 });
 
-/** Carrega a música do cantor da vez no player (ou mostra estado de espera/vazio). */
+/** Carrega a música do cantor da vez no player (ou mostra estado de
+ * espera/vazio). Resolve com true se ela ficou carregada. */
 async function loadCurrentSingerTurn(autoplay) {
   renderSingerRoundView();
   const singer = singerManager.getCurrentSinger();
   if (!singer || singer.songs.length === 0) {
     resetToEmptyState();
     renderSingerRoundView();
-    return;
+    return false;
   }
   const song = singer.songs[0];
   playlist = [song];
   currentIndex = -1;
   showTurn = { singerId: singer.id, singerName: singer.name, song };
-  await selectTrack(0, { autoplay, initialSemitones: song.savedSemitones || 0 });
+  return selectTrack(0, { autoplay, initialSemitones: song.savedSemitones || 0 });
 }
 
 
@@ -3224,7 +3310,15 @@ let singerPickerHi = -1;
 
 const stripAccents = (str) => String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+// Um pedido por vez: soltar mais arquivos com a pergunta aberta perdia os anteriores.
+let singerPickerQueue = Promise.resolve();
 function openSingerPickerModal(file) {
+  const answer = singerPickerQueue.then(() => askSingerFor(file));
+  singerPickerQueue = answer.catch(() => {});
+  return answer;
+}
+
+function askSingerFor(file) {
   return new Promise((resolve) => {
     singerPickerResolve = resolve;
     singerPickerFilename.textContent = file.name;
@@ -3796,6 +3890,7 @@ function renderManageSingersList() {
     nameLine.className = 'nm';
     const nameEl = document.createElement('span');
     nameEl.textContent = s.name;
+    makeRowKeyboardable(row, nameEl);
     nameLine.appendChild(nameEl);
     const tChip = tableChip(s);
     if (tChip) nameLine.appendChild(tChip);
@@ -3989,27 +4084,28 @@ function renderDetailQueueList(singer) {
     const tone = document.createElement('div');
     if (song.type !== 'youtube') {
       tone.className = 'mini-pitch';
-      const st = song.savedSemitones || 0;
+      // A música já carregada no player muda na hora (e mostra o tom de agora).
+      const isLoaded = () => mode !== null && showTurn && showTurn.song.id === song.id;
+      const toneNow = () => (isLoaded() ? currentSemitones : song.savedSemitones || 0);
+      const changeTone = (delta) => {
+        song.savedSemitones = Math.max(-12, Math.min(12, toneNow() + delta));
+        if (isLoaded()) setSemitones(song.savedSemitones);
+        persistSingers();
+        renderDetailQueueList(singer);
+      };
+      const st = toneNow();
       const minus = document.createElement('button');
       minus.type = 'button';
       minus.textContent = '−';
       minus.title = window.i18n.t('pitch_down_title');
-      minus.addEventListener('click', () => {
-        song.savedSemitones = Math.max(-12, (song.savedSemitones || 0) - 1);
-        persistSingers();
-        renderDetailQueueList(singer);
-      });
+      minus.addEventListener('click', () => changeTone(-1));
       const val = document.createElement('span');
       val.textContent = `${st > 0 ? '+' : ''}${st}`;
       const plus = document.createElement('button');
       plus.type = 'button';
       plus.textContent = '+';
       plus.title = window.i18n.t('pitch_up_title');
-      plus.addEventListener('click', () => {
-        song.savedSemitones = Math.min(12, (song.savedSemitones || 0) + 1);
-        persistSingers();
-        renderDetailQueueList(singer);
-      });
+      plus.addEventListener('click', () => changeTone(1));
       tone.appendChild(minus);
       tone.appendChild(val);
       tone.appendChild(plus);
@@ -4309,7 +4405,8 @@ exportCsvBtn.addEventListener('click', () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `playkaraoke-show-${new Date().toISOString().slice(0, 10)}.csv`;
+  // 'sv-SE' = AAAA-MM-DD no fuso daqui (toISOString é UTC: após as 21h já era o dia seguinte).
+  a.download = `playkaraoke-show-${new Date().toLocaleDateString('sv-SE')}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -4550,6 +4647,43 @@ el('pads-restore-btn').addEventListener('click', async () => {
 pads.restore().then(renderPads);
 renderPads();
 
+// ---------- Ajustes que sobrevivem ao F5 ----------
+
+const compactListToggle = el('compact-list-toggle');
+compactListToggle.addEventListener('change', () => document.body.classList.toggle('compact', compactListToggle.checked));
+
+const PLAYBACK_SETTINGS_KEY = 'playkaraoke-playback-settings-v1';
+const SAVED_INPUTS = {
+  autoplay: autoplayToggle, autoplayDelay: autoplayDelayInput, applause: applauseToggle,
+  ambient: ambientToggle, ambientVolume: ambientVolumeSlider, volume: volumeSlider,
+  customColors: customColorsToggle, colorBackground, colorText, colorHighlight,
+  compactList: compactListToggle,
+};
+
+function persistPlaybackSettings() {
+  try {
+    localStorage.setItem(PLAYBACK_SETTINGS_KEY, JSON.stringify(Object.fromEntries(
+      Object.entries(SAVED_INPUTS).map(([key, input]) => [key, input.type === 'checkbox' ? input.checked : input.value]))));
+  } catch (err) {}
+}
+
+/** Põe o valor salvo no campo e avisa quem já escuta ele, como se o
+ * operador tivesse mexido. (Volume e cor inválidos o próprio campo recusa.) */
+function restorePlaybackSettings() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(PLAYBACK_SETTINGS_KEY) || '{}') || {}; } catch (err) {}
+  const apply = (key) => {
+    const input = SAVED_INPUTS[key];
+    const isCheckbox = input.type === 'checkbox';
+    if (typeof saved[key] !== (isCheckbox ? 'boolean' : 'string') || saved[key] === '') return;
+    if (isCheckbox) input.checked = saved[key]; else input.value = saved[key];
+    input.dispatchEvent(new Event(isCheckbox ? 'change' : 'input'));
+  };
+  Object.keys(SAVED_INPUTS).filter(key => key !== 'ambient').forEach(apply);
+  ambientRestored.then(() => apply('ambient')); // senão a pasta própria começava numa faixa do app
+  Object.values(SAVED_INPUTS).forEach(input => ['input', 'change'].forEach(evt => input.addEventListener(evt, persistPlaybackSettings)));
+}
+
 // ---------- Atalhos de teclado ----------
 //
 // Desligados por padrão (um esbarrão no teclado não pode atrapalhar o
@@ -4630,6 +4764,8 @@ restoreCountdownSettings();
 syncToggleIndicator(el('cd-show-upcoming-indicator'), cdShowUpcomingToggle);
 syncToggleIndicator(el('cd-show-titles-indicator'), cdShowTitlesToggle);
 syncToggleIndicator(el('cd-show-counter-indicator'), cdShowCounterToggle);
+syncToggleIndicator(el('compact-list-toggle-indicator'), compactListToggle);
+restorePlaybackSettings();
 
 // ---------- Idioma (i18n) ----------
 const languageSeg = el('language-seg');
@@ -4665,3 +4801,7 @@ window.i18n.onLanguageChange(() => {
   if (searchSource === 'device' && searchInput.value.trim() && !searchResults.classList.contains('hidden')) renderDeviceResults();
 });
 document.documentElement.lang = window.i18n.getCurrentLang() === 'pt' ? 'pt-BR' : 'en';
+
+// Se já houver uma segunda tela aberta por esta janela (F5 aqui), ela se
+// reapresenta. Direto no canal: broadcastToSecondScreen só fala com ela conhecida.
+if (ensureSecondScreenChannel()) secondScreenChannel.postMessage({ type: 'main-ready' });
