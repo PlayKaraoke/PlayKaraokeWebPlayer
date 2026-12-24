@@ -86,7 +86,11 @@ async function loadKaraokeFile(file) {
 
   if (name.endsWith('.zip')) {
     const arrayBuffer = await file.arrayBuffer();
-    const zip = await JSZip.loadAsync(arrayBuffer);
+    // Zip com defeito: a mensagem do JSZip é técnica e em inglês.
+    const zip = await JSZip.loadAsync(arrayBuffer).catch((err) => {
+      console.error(err);
+      throw new Error(tr('err_zip_invalid', 'O ZIP precisa conter um arquivo .cdg e um arquivo de áudio (.mp3/.wav).'));
+    });
 
     const cdgEntries = [];
     const audioEntries = []; // { entry, ext }

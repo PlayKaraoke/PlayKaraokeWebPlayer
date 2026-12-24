@@ -34,7 +34,8 @@
     --line-2:rgba(var(--ov),0.13);
     --text:#eeecf2;
     --text-2:#a09fae;
-    --text-3:#6f6e7c;
+    --text-3:#9391a1;                 /* contraste mínimo de 4,5 sobre as linhas */
+    --warn:#fb923c;
     --violet:#8b5cf6;
     --violet-soft:#a78bfa;
     --pink:#ec4899;
@@ -56,7 +57,8 @@
     --glass:rgba(255,255,255,0.62);
     --text:#1d1b26;
     --text-2:#5d5a6e;
-    --text-3:#8e8b9e;
+    --text-3:#686578;
+    --warn:#b93d0b;
     --accent-text:#7c3aed;
     --accent-2:#db2777;
     --top-bg:rgba(255,255,255,0.7);
@@ -187,17 +189,24 @@
   .row .l1{ display:flex; align-items:center; gap:8px; font-size:15px; font-weight:600; min-width:0; }
   .row .l1 .nm{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .row .l1 .count{ font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-3); font-weight:500; }
-  .row .l1 .count.empty{ color:#fb923c; }
+  .row .l1 .count.empty{ color:var(--warn); }
   .row .l2{ display:flex; align-items:center; gap:6px; margin-top:4px; font-size:13px; color:var(--text-2); white-space:nowrap; overflow:hidden; }
   .row .l2 .ttl{ overflow:hidden; text-overflow:ellipsis; }
-  .row .l2.waiting{ color:#fb923c; }
+  .row .l2.waiting{ color:var(--warn); }
   .row .code{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-3); }
   .row .actions{ display:flex; gap:2px; opacity:0; transition:opacity .12s; }
-  .row:hover .actions{ opacity:1; }
+  .row:hover .actions, .row:focus-within .actions{ opacity:1; }
+  .row-key:focus-visible{ outline:2px solid var(--violet-soft); outline-offset:2px; border-radius:4px; }
   .row .actions button{ width:26px; height:26px; border:0; background:none; border-radius:7px; cursor:pointer; color:var(--text-2); display:flex; align-items:center; justify-content:center; }
   .row .actions button:hover:not(:disabled){ background:var(--glass-3); color:var(--text); }
   .row .actions button:disabled{ opacity:.25; }
   .row .actions svg{ width:14px; height:14px; }
+  /* Lista compacta (Configurações › Geral) */
+  body.compact .list, body.compact #singer-list-full{ gap:2px !important; }
+  body.compact .row{ padding:2px 12px; }
+  body.compact .row .l1{ font-size:14px; line-height:18px; }
+  body.compact .row .l2{ font-size:12px; line-height:17px; margin-top:0; }
+  body.compact .singer-swap-btn{ height:26px; }
   .row.active{ background:linear-gradient(90deg, rgba(139,92,246,0.16), rgba(236,72,153,0.05)); border-color:rgba(167,139,250,0.3); }
   .row.active::before{ content:''; position:absolute; left:-1px; top:10px; bottom:10px; width:3px; border-radius:3px; background:var(--grad); }
   .row.active .pos{ color:var(--text); }
@@ -319,6 +328,7 @@
 
   /* ================= Modais ================= */
   .modal-back{ position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; background:rgba(8,8,12,0.8); padding:20px; }
+  #settings-modal-backdrop{ z-index:99; } /* as janelas abertas a partir dela ficam na frente */
   html[data-theme=light] .modal-back{ background:rgba(40,32,70,0.4); }
   .dlg{ background:var(--pop-bg); border:1px solid var(--line-2); border-radius:20px; box-shadow:0 30px 80px rgba(0,0,0,0.35);
     width:min(460px,100%); max-height:100%; display:flex; flex-direction:column; overflow:hidden; }
@@ -371,7 +381,8 @@
   .ms .c{ font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-3); margin-top:2px; }
   .ms .acts, .ds .acts{ display:flex; gap:1px; }
   .ms .acts{ opacity:0; }
-  .ms:hover .acts, .ms.sel .acts{ opacity:1; }
+  .ms:hover .acts, .ms.sel .acts, .ms:focus-within .acts{ opacity:1; }
+  .ms.sel .p, .ms.sel .c{ color:var(--text-2); }
   .ms .acts button, .ds .acts button{ width:24px; height:24px; border:0; background:none; border-radius:6px; cursor:pointer; color:var(--text-2); display:flex; align-items:center; justify-content:center; }
   .ms .acts button:hover:not(:disabled), .ds .acts button:hover:not(:disabled){ background:var(--glass-3); color:var(--text); }
   .ms .acts button:disabled, .ds .acts button:disabled{ opacity:.25; }
@@ -484,7 +495,7 @@
   .folder-row .folder-icon svg{ width:20px; height:20px; color:#c4a8ff; }
   .folder-name{ font-size:13.5px; font-weight:600; }
   .folder-count{ font-size:12px; color:var(--text-2); margin-top:2px; }
-  .folder-count.warn{ color:#fb923c; }
+  .folder-count.warn{ color:var(--warn); }
   #library-unsupported p{ margin:0; font-size:12.5px; color:var(--text-2); }
   .pad-row{ display:grid; grid-template-columns:28px 1fr 1.2fr auto auto; align-items:center; gap:10px; padding:9px 0; }
   .pad-row + .pad-row{ border-top:1px solid var(--line); }
@@ -849,7 +860,7 @@
     <button type="button" data-sec="shortcuts"><svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.2"/><path stroke-linecap="round" d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M7.5 14h9"/></svg><span data-i18n="settings_sec_shortcuts">Shortcuts</span></button>
     <button type="button" data-sec="about"><svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg><span data-i18n="settings_sec_about">About</span></button>
     <a id="help-link" href="help.html" target="_blank" rel="noopener"><svg fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z"/></svg><span data-i18n="help_link">Help &amp; manual</span><span style="margin-left:auto;opacity:.6">↗</span></a>
-    <div id="version-tag">PlayKaraoke Player v3.2.1 (anterior)</div>
+    <div id="version-tag">PlayKaraoke Player v3.2.2 (anterior)</div>
   </nav>
   <div class="s-main">
     <div class="s-head"><h4 id="settings-title" data-i18n="settings_sec_general">General</h4><button class="close-x" id="settings-close-btn" type="button"><svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg></button></div>
@@ -862,6 +873,8 @@
           <div class="seg" id="theme-seg"><button type="button" data-theme="dark" data-i18n="theme_dark">Dark</button><button type="button" data-theme="light" data-i18n="theme_light">Light</button></div></div></div>
         <div class="s-card"><div class="s-row"><div><div class="s-t" data-i18n="settings_performance_mode_title">Performance mode</div><div class="s-d" data-i18n="settings_performance_mode_desc">For older computers: CDG lyrics use much less processing. The look changes very slightly.</div></div>
           <button class="sw" id="light-mode-toggle-indicator" type="button"><span class="toggle-state-text"></span></button></div></div>
+        <div class="s-card"><div class="s-row"><div><div class="s-t" data-i18n="settings_compact_list_title">Compact list</div><div class="s-d" data-i18n="settings_compact_list_desc">Shorter rows, so more singers and songs fit on the screen.</div></div>
+          <button class="sw" id="compact-list-toggle-indicator" type="button"><span class="toggle-state-text"></span></button></div></div>
       </section>
 
       <section class="s-sec" data-sec="playback">
@@ -983,7 +996,7 @@
           <a class="about-btn" href="https://github.com/playkaraoke/PlayKaraokeWebPlayer" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>GitHub</a>
           <a class="about-btn" href="https://br.linkedin.com/in/jorgedomecildes" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.13 1.45-2.13 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.23 0H1.77C.8 0 0 .77 0 1.73v20.54C0 23.23.8 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.73V1.73C24 .77 23.2 0 22.23 0Z"/></svg>LinkedIn</a>
         </div>
-        <div class="about-foot">PlayKaraoke Player v3.2.1 · © 2015–2026 Jorge Domecildes · <span data-i18n="about_license">Free for personal, noncommercial use</span> · contatoplaykaraoke@gmail.com</div>
+        <div class="about-foot">PlayKaraoke Player v3.2.2 · © 2015–2026 Jorge Domecildes · <span data-i18n="about_license">Free for personal, noncommercial use</span> · contatoplaykaraoke@gmail.com</div>
       </section>
 
     </div>
@@ -998,6 +1011,7 @@
 <input type="checkbox" id="ambient-toggle" class="hidden"/>
 <input type="checkbox" id="custom-colors-toggle" class="hidden"/>
 <input type="checkbox" id="light-mode-toggle" class="hidden"/>
+<input type="checkbox" id="compact-list-toggle" class="hidden"/>
 <input type="checkbox" id="shortcuts-toggle" class="hidden"/>
 <input type="checkbox" id="cd-show-upcoming-toggle" class="hidden" checked/>
 <input type="checkbox" id="cd-show-titles-toggle" class="hidden" checked/>
@@ -1015,17 +1029,17 @@
 <audio id="ambient-audio" preload="auto"></audio>
 <audio id="audio-el" preload="auto"></audio>
 
-<script src="js/cdg-player.js?v=3.2.1"></script>
-<script src="js/file-loader.js?v=3.2.1"></script>
-<script src="js/library.js?v=3.2.1"></script>
-<script src="js/i18n.js?v=3.2.1"></script>
-<script src="js/singers.js?v=3.2.1"></script>
-<script src="js/online-search.js?v=3.2.1"></script>
-<script src="js/ambient-playlist.js?v=3.2.1"></script>
-<script src="js/youtube-player.js?v=3.2.1"></script>
-<script src="js/pads.js?v=3.2.1"></script>
-<script src="js/ticker.js?v=3.2.1"></script>
-<script type="module" src="js/app.js?v=3.2.1"></script>
+<script src="js/cdg-player.js?v=3.2.2"></script>
+<script src="js/file-loader.js?v=3.2.2"></script>
+<script src="js/library.js?v=3.2.2"></script>
+<script src="js/i18n.js?v=3.2.2"></script>
+<script src="js/singers.js?v=3.2.2"></script>
+<script src="js/online-search.js?v=3.2.2"></script>
+<script src="js/ambient-playlist.js?v=3.2.2"></script>
+<script src="js/youtube-player.js?v=3.2.2"></script>
+<script src="js/pads.js?v=3.2.2"></script>
+<script src="js/ticker.js?v=3.2.2"></script>
+<script type="module" src="js/app.js?v=3.2.2"></script>
 
 <script>
   // Preenchimento colorido dos sliders (barra de progresso, volumes): o app
