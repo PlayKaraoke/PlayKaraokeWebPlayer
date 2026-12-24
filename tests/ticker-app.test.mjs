@@ -138,3 +138,36 @@ test('pílulas são só ícone, com nome acessível traduzido, na ordem combinad
   assert.deepEqual(order, ['quick-second-screen-btn', 'quick-ticker-btn', 'quick-autoplay-btn', 'quick-ambient-btn', 'quick-applause-btn', 'show-mode-btn', 'settings-btn']);
   assert.equal($('quick-ticker-btn').getAttribute('aria-label'), 'Avisos');
 });
+
+test('Texto 3 e tamanho Extra grande: vão para a segunda tela e ficam salvos', async () => {
+  const a = await createApp({ localStorage: PT }); const { win, $ } = a; await openSecond(a);
+  $('quick-ticker-btn').click();
+  check(win, $('ticker-text3-toggle'), true);
+  setVal(win, $('ticker-text3-input'), 'Terceiro');
+  setVal(win, $('ticker-size-select'), 'xlarge'); await flush();
+  assert.equal(shown(win), 'Terceiro');
+  assert.equal(sentTickers(win).at(-1).state.size, 'xlarge');
+  const saved = win.localStorage.getItem('playkaraoke-ticker-settings-v1');
+  const b = await createApp({ localStorage: { ...PT, 'playkaraoke-ticker-settings-v1': saved } });
+  assert.equal(b.$('ticker-text3-toggle').checked, true);
+  assert.equal(b.$('ticker-text3-input').value, 'Terceiro');
+  assert.equal(b.$('ticker-size-select').value, 'xlarge');
+});
+
+test('tela de espera: 1 a 3 próximos cantores, na hora, sem mexer em quem é o próximo', async () => {
+  const ctx = await showWith3Singers(); const { t, $, win } = ctx; await openSecond(ctx);
+  t.singerManager.addSinger('Duda'); await flush();
+  const last = () => win.__sentToSecondScreen().filter(m => m.type === 'countdown-start').at(-1);
+  const rows = () => $('cd-upcoming-list').children.length;
+  assert.equal($('cd-upcoming-count').value, '2'); // padrão: igual a antes
+  for (const n of [3, 1, 2]) {
+    setVal(win, $('cd-upcoming-count'), String(n)); await flush();
+    assert.equal(rows(), n);
+    assert.equal(last().upcoming.length, n);
+    assert.equal(last().singer.name, 'Ana');
+  }
+  setVal(win, $('cd-upcoming-count'), '3');
+  const saved = win.localStorage.getItem('playkaraoke-countdown-settings-v1');
+  const b = await createApp({ localStorage: { ...PT, 'playkaraoke-countdown-settings-v1': saved } });
+  assert.equal(b.$('cd-upcoming-count').value, '3');
+});

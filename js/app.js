@@ -1,6 +1,6 @@
 // ?v= igual ao do index.html: muda a cada versão pra o navegador não usar
 // um arquivo velho do cache (o GitHub Pages manda guardar por 10 min).
-import { AudioEngine } from './audio-engine.js?v=3.2.0';
+import { AudioEngine } from './audio-engine.js?v=3.2.1';
 
 const el = (id) => document.getElementById(id);
 
@@ -97,6 +97,7 @@ const cdSingerSongDisplay = el('cd-singer-song-display');
 const cdSingerToneDisplay = el('cd-singer-tone-display');
 const cdUpcomingList = el('cd-upcoming-list');
 const cdShowUpcomingToggle = el('cd-show-upcoming-toggle');
+const cdUpcomingCount = el('cd-upcoming-count');
 const cdShowTitlesToggle = el('cd-show-titles-toggle');
 const cdShowCounterToggle = el('cd-show-counter-toggle');
 
@@ -1553,7 +1554,7 @@ function startSingerCountdown() {
     type: 'countdown-start', delay, remaining: countdownRemaining, nextTitle: nextTitleText,
     singerMode: true,
     singer: { name: singer.name, song: singer.songs[0] || null, position: getSingerPosition(singer.id) },
-    upcoming: singerManager.getUpcomingSingers(2).map(s => ({ name: s.name, song: s.songs[0] || null, position: getSingerPosition(s.id) })),
+    upcoming: singerManager.getUpcomingSingers(Number(cdUpcomingCount.value)).map(s => ({ name: s.name, song: s.songs[0] || null, position: getSingerPosition(s.id) })),
     display: { upcoming: cdShowUpcomingToggle.checked, titles: cdShowTitlesToggle.checked, counter: cdShowCounterToggle.checked },
     labels: getCountdownLabels(),
   });
@@ -1881,7 +1882,7 @@ function updateIdleOverlay() {
           type: 'countdown-start', delay: 0, remaining: 0,
           singerMode: true, timerless: true,
           singer: { name: singer.name, song: singer.songs[0] || null, position: getSingerPosition(singer.id) },
-          upcoming: singerManager.getUpcomingSingers(2).map(s => ({ name: s.name, song: s.songs[0] || null, position: getSingerPosition(s.id) })),
+          upcoming: singerManager.getUpcomingSingers(Number(cdUpcomingCount.value)).map(s => ({ name: s.name, song: s.songs[0] || null, position: getSingerPosition(s.id) })),
           display: { upcoming: cdShowUpcomingToggle.checked, titles: cdShowTitlesToggle.checked, counter: cdShowCounterToggle.checked },
           labels: getCountdownLabels(),
         });
@@ -3551,6 +3552,9 @@ const tickerText1Color = el('ticker-text1-color');
 const tickerText2Toggle = el('ticker-text2-toggle');
 const tickerText2Input = el('ticker-text2-input');
 const tickerText2Color = el('ticker-text2-color');
+const tickerText3Toggle = el('ticker-text3-toggle');
+const tickerText3Input = el('ticker-text3-input');
+const tickerText3Color = el('ticker-text3-color');
 const tickerBgInput = el('ticker-bg-input');
 const tickerSizeSelect = el('ticker-size-select');
 const tickerSpeedInput = el('ticker-speed-input');
@@ -3569,6 +3573,7 @@ function getTickerState() {
       labelMany: window.i18n.t('ticker_label_many'),
       text1On: tickerText1Toggle.checked, text1: tickerText1Input.value, text1Color: tickerText1Color.value,
       text2On: tickerText2Toggle.checked, text2: tickerText2Input.value, text2Color: tickerText2Color.value,
+      text3On: tickerText3Toggle.checked, text3: tickerText3Input.value, text3Color: tickerText3Color.value,
     }),
     bg: tickerBgInput.value,
     size: tickerSizeSelect.value,
@@ -3596,6 +3601,7 @@ function persistTickerSettings() {
       upcomingOn: tickerUpcomingToggle.checked, upcomingCount: Number(tickerUpcomingCount.value), upcomingColor: tickerUpcomingColor.value,
       text1On: tickerText1Toggle.checked, text1: tickerText1Input.value, text1Color: tickerText1Color.value,
       text2On: tickerText2Toggle.checked, text2: tickerText2Input.value, text2Color: tickerText2Color.value,
+      text3On: tickerText3Toggle.checked, text3: tickerText3Input.value, text3Color: tickerText3Color.value,
       bg: tickerBgInput.value, size: tickerSizeSelect.value, speed: Number(tickerSpeedInput.value),
     }));
   } catch (err) {}
@@ -3618,8 +3624,11 @@ function restoreTickerSettings() {
   tickerText2Toggle.checked = bool(s.text2On, false);
   tickerText2Input.value = str(s.text2);
   tickerText2Color.value = color(s.text2Color, '#ffffff');
+  tickerText3Toggle.checked = bool(s.text3On, false);
+  tickerText3Input.value = str(s.text3);
+  tickerText3Color.value = color(s.text3Color, '#ffffff');
   tickerBgInput.value = color(s.bg, '#000000');
-  tickerSizeSelect.value = ['small', 'medium', 'large'].includes(s.size) ? s.size : 'medium';
+  tickerSizeSelect.value = ['small', 'medium', 'large', 'xlarge'].includes(s.size) ? s.size : 'medium';
   tickerSpeedInput.value = String(num(s.speed, 1, 10, 5));
   el('ticker-speed-val').textContent = tickerSpeedInput.value;
 }
@@ -3630,13 +3639,14 @@ syncToggleIndicator(el('ticker-toggle-indicator'), tickerToggle);
 syncToggleIndicator(el('ticker-upcoming-indicator'), tickerUpcomingToggle);
 syncToggleIndicator(el('ticker-text1-indicator'), tickerText1Toggle);
 syncToggleIndicator(el('ticker-text2-indicator'), tickerText2Toggle);
+syncToggleIndicator(el('ticker-text3-indicator'), tickerText3Toggle);
 quickTickerBtn.addEventListener('click', () => {
   tickerToggle.checked = !tickerToggle.checked;
   tickerToggle.dispatchEvent(new Event('change'));
 });
 tickerSpeedInput.addEventListener('input', () => { el('ticker-speed-val').textContent = tickerSpeedInput.value; });
 [tickerToggle, tickerUpcomingToggle, tickerUpcomingCount, tickerUpcomingColor, tickerText1Toggle, tickerText1Input, tickerText1Color,
-  tickerText2Toggle, tickerText2Input, tickerText2Color, tickerBgInput, tickerSizeSelect, tickerSpeedInput].forEach(input => {
+  tickerText2Toggle, tickerText2Input, tickerText2Color, tickerText3Toggle, tickerText3Input, tickerText3Color, tickerBgInput, tickerSizeSelect, tickerSpeedInput].forEach(input => {
   // 'change' (não 'input') nos campos de texto/cor/velocidade: não remonta a barra a cada tecla.
   input.addEventListener('change', () => { persistTickerSettings(); refreshTicker(); });
 });
@@ -3650,6 +3660,7 @@ function persistCountdownSettings() {
   try {
     localStorage.setItem(CD_SETTINGS_KEY, JSON.stringify({
       upcoming: cdShowUpcomingToggle.checked,
+      upcomingCount: Number(cdUpcomingCount.value),
       titles: cdShowTitlesToggle.checked,
       counter: cdShowCounterToggle.checked,
     }));
@@ -3661,11 +3672,14 @@ function restoreCountdownSettings() {
     if (!raw) return;
     const s = JSON.parse(raw);
     cdShowUpcomingToggle.checked = s.upcoming !== false;
+    cdUpcomingCount.value = [1, 2, 3].includes(s.upcomingCount) ? String(s.upcomingCount) : '2';
     cdShowTitlesToggle.checked = s.titles !== false;
     cdShowCounterToggle.checked = s.counter !== false;
   } catch (err) {}
 }
 [cdShowUpcomingToggle, cdShowTitlesToggle, cdShowCounterToggle].forEach(t => t.addEventListener('change', persistCountdownSettings));
+// Vale na hora, mesmo com a tela de espera já aparecendo.
+cdUpcomingCount.addEventListener('change', () => { persistCountdownSettings(); updateIdleOverlay(); });
 
 function renderRichCountdown(singer) {
   const showTitles = cdShowTitlesToggle.checked;
@@ -3692,7 +3706,7 @@ function renderRichCountdown(singer) {
   cdUpcomingList.innerHTML = '';
   cdUpcomingSection.classList.toggle('hidden', !showUpcoming);
   if (showUpcoming) {
-    const upcoming = singerManager.getUpcomingSingers(2);
+    const upcoming = singerManager.getUpcomingSingers(Number(cdUpcomingCount.value));
     upcoming.forEach((s) => {
       const row = document.createElement('div');
       row.className = 'cd-upcoming-row';

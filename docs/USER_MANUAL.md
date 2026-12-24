@@ -1,6 +1,6 @@
 # PlayKaraoke Player: User Manual
 
-> Applies to **v3.2.0**. For a short overview, see the [README](../README.md). The same guide is inside the app (**Settings › Help & manual**), in English and Portuguese.
+> Applies to **v3.2.1**. For a short overview, see the [README](../README.md). The same guide is inside the app (**Settings › Help & manual**), in English and Portuguese.
 
 **Contents**
 1. [The screen at a glance](#1-the-screen-at-a-glance)
@@ -119,8 +119,8 @@ Click the toggle again to close it.
 A thin scrolling bar at the bottom of the **second screen** only (the operator screen doesn't draw it, to save processing).
 
 - Turn it on or off with the **Notices** icon in the top bar.
-- Set it up in **Settings › Notices**: **Next singers** (how many: 1 to 5; Show Mode only), **Text 1** and **Text 2**. Each has its own on/off and color.
-- Also: bar color, bar size (Small / Medium / Large) and speed.
+- Set it up in **Settings › Notices**: **Next singers** (how many: 1 to 5; Show Mode only), **Text 1**, **Text 2** and **Text 3**. Each has its own on/off and color.
+- Also: bar color, bar size (Small / Medium / Large / Extra large) and speed.
 - Write `*word*` for **bold**, e.g. `Fries for *$3.99* tonight`. A lone `*` stays as is.
 - Texts apply when you press Enter or leave the field.
 
@@ -174,7 +174,7 @@ Click the gear in the top bar. The sections are on the left.
 | **Playback** | Autoplay and the wait between songs; automatic applause; ambient music: on/off, volume, and the source: **App songs** or **My songs** (a folder with your own MP3s, played in random order with no repeats) |
 | **Display** | Background image shown when nothing is playing (ideal 1920×1080, lasts for the current session); custom CDG colors (experimental) |
 | **Notices** | The notice bar on the second screen ([section 6](#6-the-second-screen)) |
-| **Show Mode** | The **rotation type** (where newcomers go), what the waiting screen shows between singers (upcoming singers, song titles, countdown; all on by default), and **Manage singers** |
+| **Show Mode** | The **rotation type** (where newcomers go), what the waiting screen shows between singers (upcoming singers and how many, 1 to 3; song titles; countdown; all on by default), and **Manage singers** |
 | **Library** | Connected folders: **+ Connect folder**, update (↻), remove (✕), **Reconnect** when the browser asks |
 | **Pads** | Names and sounds of the six pads ([section 5](#5-pads)) |
 | **Shortcuts** | Turn keyboard shortcuts on or off, and the list of keys ([section 9](#9-keyboard-shortcuts)) |

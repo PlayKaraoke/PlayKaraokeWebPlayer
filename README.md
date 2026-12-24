@@ -75,7 +75,7 @@
 </td>
 <td width="50%" valign="top">
   <img src="docs/screenshots/notice-bar-settings.png" alt="Settings, Notices: next singers, two free texts with their own colors, bar color, size and speed" width="100%">
-  <p align="center"><sub><b>Settings › Notices</b>: next singers, two free texts, colors, size and speed</sub></p>
+  <p align="center"><sub><b>Settings › Notices</b>: next singers, free texts, colors, size and speed</sub></p>
 </td>
 </tr>
 <tr>
@@ -163,8 +163,8 @@ You can change it later in **Settings › Show Mode › Rotation type**. Changin
 A thin bar that scrolls right to left at the bottom of the **second screen**, so the audience can read it during the show. It appears only on the second screen; the operator's screen stays untouched.
 
 - **Next singers:** position and name of the next 1 to 5 singers (needs Show Mode and a queue).
-- **Text 1 and Text 2:** free texts, such as a promotion or your Instagram. Wrap a word in asterisks to make it **bold**: `*Happy hour* until 9 PM`.
-- **Looks:** a color for each item, plus bar color, size (small, medium, large) and scroll speed.
+- **Text 1, Text 2 and Text 3:** free texts, such as a promotion or your Instagram. Wrap a word in asterisks to make it **bold**: `*Happy hour* until 9 PM`.
+- **Looks:** a color for each item, plus bar color, size (small, medium, large, extra large) and scroll speed.
 
 Turn it on or off with the megaphone button at the top of the player (hover for its name), and set everything up in **Settings › Notices**.
 

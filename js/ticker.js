@@ -6,7 +6,7 @@
  */
 (function () {
   const SEP = '   |   ';
-  const SIZE_K = { small: 0.03, medium: 0.045, large: 0.06 };
+  const SIZE_K = { small: 0.03, medium: 0.045, large: 0.06, xlarge: 0.08 };
 
   /** `*palavra*` vira negrito; asterisco solto ou sem par fica como está. */
   function parseTickerBold(str) {
@@ -31,7 +31,7 @@
         { text: ' ' + names, bold: false },
       ] });
     }
-    for (const [on, text, color] of [[o.text1On, o.text1, o.text1Color], [o.text2On, o.text2, o.text2Color]]) {
+    for (const [on, text, color] of [[o.text1On, o.text1, o.text1Color], [o.text2On, o.text2, o.text2Color], [o.text3On, o.text3, o.text3Color]]) {
       const t = (text || '').trim();
       if (on && t) segs.push({ color, parts: parseTickerBold(t) });
     }
@@ -69,6 +69,7 @@
     function layout() {
       const fontPx = Math.max(12, hostEl.clientHeight * (SIZE_K[state.size] || SIZE_K.medium));
       bar.style.setProperty('--tk-size', fontPx + 'px');
+      hostEl.style.setProperty('--tk-h', bar.offsetHeight + 'px'); // a tela de espera desvia da barra
       const hostW = hostEl.clientWidth;
       const speedPx = hostW * (Number(state.speed) || 5) * 0.02;
       // padding-left:100% + translateX(-100%): a distância é a largura toda do span.
@@ -91,6 +92,7 @@
       if (!next.on || !next.segments || !next.segments.length) {
         bar.classList.add('hidden');
         bar.classList.remove('run');
+        hostEl.style.setProperty('--tk-h', '0px');
         return;
       }
       bar.dataset.size = next.size;
